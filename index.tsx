@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect, ChangeEvent, MouseEvent, TouchEvent, FormEvent } from "react";
+import React, { useState, useRef, useEffect, ChangeEvent, MouseEvent, TouchEvent } from "react";
 import { createRoot } from "react-dom/client";
 
 // --- Types ---
@@ -34,30 +34,7 @@ const DEFAULT_FRAMES: Frame[] = [
 
 const App = () => {
   // --- State ---
-  // Admin & Auth
   const [isAdmin, setIsAdmin] = useState(false);
-  const [adminPassword, setAdminPassword] = useState(() => {
-    // Load password from localStorage or default
-    return localStorage.getItem("admin_password") || "admin123";
-  });
-  
-  // Modals
-  const [showLoginModal, setShowLoginModal] = useState(false);
-  const [showChangePassModal, setShowChangePassModal] = useState(false);
-  
-  // Login Form
-  const [passwordInput, setPasswordInput] = useState("");
-  const [authError, setAuthError] = useState("");
-
-  // Change Password Form
-  const [changePassForm, setChangePassForm] = useState({
-    oldPass: "",
-    newPass: "",
-    confirmPass: ""
-  });
-  const [changePassError, setChangePassError] = useState("");
-  const [changePassSuccess, setChangePassSuccess] = useState("");
-
   const [frames, setFrames] = useState<Frame[]>(DEFAULT_FRAMES);
   const [selectedFrameId, setSelectedFrameId] = useState<string>(DEFAULT_FRAMES[0].id);
   const [userImageSrc, setUserImageSrc] = useState<string | null>(null);
@@ -190,61 +167,6 @@ const App = () => {
     }
   };
 
-  // --- Auth Handlers ---
-
-  const toggleAuth = () => {
-    if (isAdmin) {
-      setIsAdmin(false);
-    } else {
-      setShowLoginModal(true);
-      setPasswordInput("");
-      setAuthError("");
-    }
-  };
-
-  const handleLoginSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    if (passwordInput === adminPassword) {
-      setIsAdmin(true);
-      setShowLoginModal(false);
-    } else {
-      setAuthError("Mật khẩu không đúng!");
-    }
-  };
-
-  const handleChangePasswordSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    setChangePassError("");
-    setChangePassSuccess("");
-
-    if (changePassForm.oldPass !== adminPassword) {
-      setChangePassError("Mật khẩu cũ không đúng.");
-      return;
-    }
-
-    if (changePassForm.newPass.length < 4) {
-      setChangePassError("Mật khẩu mới quá ngắn (tối thiểu 4 ký tự).");
-      return;
-    }
-
-    if (changePassForm.newPass !== changePassForm.confirmPass) {
-      setChangePassError("Mật khẩu mới không khớp.");
-      return;
-    }
-
-    // Success
-    setAdminPassword(changePassForm.newPass);
-    localStorage.setItem("admin_password", changePassForm.newPass);
-    setChangePassSuccess("Đổi mật khẩu thành công!");
-    
-    // Reset form after delay
-    setTimeout(() => {
-      setShowChangePassModal(false);
-      setChangePassForm({ oldPass: "", newPass: "", confirmPass: "" });
-      setChangePassSuccess("");
-    }, 1500);
-  };
-
   // --- Canvas Interaction (Drag) ---
 
   const handleMouseDown = (e: MouseEvent | TouchEvent) => {
@@ -272,7 +194,7 @@ const App = () => {
   };
 
   return (
-    <div className="min-h-screen pb-12 relative">
+    <div className="min-h-screen pb-12">
       {/* Header */}
       <header className="bg-white border-b border-gray-200 sticky top-0 z-10">
         <div className="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
@@ -283,33 +205,19 @@ const App = () => {
             <h1 className="text-xl font-bold text-gray-800 hidden sm:block">Trình Tạo Avatar</h1>
           </div>
           
-          <div className="flex items-center gap-2 sm:gap-4">
-            {isAdmin && (
-              <button
-                onClick={() => {
-                  setShowChangePassModal(true);
-                  setChangePassForm({ oldPass: "", newPass: "", confirmPass: "" });
-                  setChangePassError("");
-                  setChangePassSuccess("");
-                }}
-                className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-200 transition-colors"
-              >
-                <i className="fa-solid fa-key"></i>
-                <span className="hidden sm:inline">Đổi mật khẩu</span>
-              </button>
-            )}
-
-            <button 
-              onClick={toggleAuth}
-              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors ${
-                isAdmin 
-                ? "bg-red-50 text-red-600 hover:bg-red-100 border border-red-200" 
-                : "bg-gray-100 text-gray-600 hover:bg-gray-200 border border-gray-200"
-              }`}
-            >
-              <i className={`fa-solid ${isAdmin ? 'fa-right-from-bracket' : 'fa-lock'}`}></i>
-              {isAdmin ? "Thoát Admin" : "Quản trị"}
-            </button>
+          <div className="flex items-center gap-4">
+            <label className="flex items-center cursor-pointer gap-2 text-sm text-gray-600 select-none">
+              <span>Admin</span>
+              <div className={`relative w-10 h-6 rounded-full transition-colors duration-200 ease-in-out ${isAdmin ? 'bg-blue-600' : 'bg-gray-300'}`}>
+                <input 
+                  type="checkbox" 
+                  className="hidden" 
+                  checked={isAdmin} 
+                  onChange={() => setIsAdmin(!isAdmin)} 
+                />
+                <div className={`absolute top-1 w-4 h-4 bg-white rounded-full shadow-md transform transition-transform duration-200 ease-in-out ${isAdmin ? 'translate-x-5' : 'translate-x-1'}`}></div>
+              </div>
+            </label>
             <button 
               onClick={handleDownload}
               className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium shadow-sm transition-all flex items-center gap-2"
@@ -386,7 +294,7 @@ const App = () => {
 
              {/* Admin: Add Frame */}
              {isAdmin && (
-              <div className="bg-yellow-50 p-6 rounded-2xl shadow-sm border border-yellow-200 animate-fade-in">
+              <div className="bg-yellow-50 p-6 rounded-2xl shadow-sm border border-yellow-200">
                 <div className="flex justify-between items-center mb-4">
                    <h2 className="text-lg font-semibold text-yellow-800">Quản trị: Thêm Khung</h2>
                    <span className="bg-yellow-200 text-yellow-800 text-xs px-2 py-1 rounded font-bold">ADMIN</span>
@@ -503,132 +411,6 @@ const App = () => {
 
         </div>
       </main>
-
-      {/* Login Modal */}
-      {showLoginModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden transform transition-all scale-100">
-            <div className="p-5 border-b border-gray-100 flex justify-between items-center">
-              <h3 className="text-lg font-bold text-gray-800">Đăng nhập Admin</h3>
-              <button 
-                onClick={() => setShowLoginModal(false)}
-                className="text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-100 transition-colors"
-              >
-                <i className="fa-solid fa-times"></i>
-              </button>
-            </div>
-            
-            <form onSubmit={handleLoginSubmit} className="p-6">
-              <div className="mb-4">
-                <label className="block text-sm font-medium text-gray-700 mb-1">Mật khẩu</label>
-                <div className="relative">
-                  <input 
-                    type="password" 
-                    value={passwordInput}
-                    onChange={(e) => setPasswordInput(e.target.value)}
-                    className="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-all"
-                    placeholder="Nhập mật khẩu..."
-                    autoFocus
-                  />
-                  <div className="absolute left-3 top-3 text-gray-400">
-                    <i className="fa-solid fa-key text-sm"></i>
-                  </div>
-                </div>
-                {authError && <p className="text-red-500 text-xs mt-2 flex items-center gap-1 font-medium"><i className="fa-solid fa-circle-exclamation"></i> {authError}</p>}
-              </div>
-              
-              <button 
-                type="submit"
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition-all shadow-md active:scale-[0.98]"
-              >
-                Xác nhận
-              </button>
-
-              <div className="mt-4 text-center p-2 bg-gray-50 rounded-lg border border-gray-100">
-                <p className="text-xs text-gray-500">
-                  Mật khẩu mặc định: <span className="font-mono font-bold text-gray-700 select-all">admin123</span>
-                </p>
-              </div>
-            </form>
-          </div>
-        </div>
-      )}
-
-      {/* Change Password Modal */}
-      {showChangePassModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
-          <div className="bg-white rounded-2xl shadow-2xl w-full max-w-sm overflow-hidden">
-            <div className="p-5 border-b border-gray-100 flex justify-between items-center bg-gray-50">
-              <h3 className="text-lg font-bold text-gray-800">Đổi Mật Khẩu Admin</h3>
-              <button 
-                onClick={() => setShowChangePassModal(false)}
-                className="text-gray-400 hover:text-gray-600 w-8 h-8 flex items-center justify-center rounded-full hover:bg-gray-200 transition-colors"
-              >
-                <i className="fa-solid fa-times"></i>
-              </button>
-            </div>
-            
-            <form onSubmit={handleChangePasswordSubmit} className="p-6 space-y-4">
-              {/* Old Password */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Mật khẩu cũ</label>
-                <input 
-                  type="password" 
-                  value={changePassForm.oldPass}
-                  onChange={(e) => setChangePassForm({...changePassForm, oldPass: e.target.value})}
-                  className="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="Nhập mật khẩu cũ"
-                />
-              </div>
-
-              {/* New Password */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Mật khẩu mới</label>
-                <input 
-                  type="password" 
-                  value={changePassForm.newPass}
-                  onChange={(e) => setChangePassForm({...changePassForm, newPass: e.target.value})}
-                  className="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="Nhập mật khẩu mới"
-                />
-              </div>
-
-              {/* Confirm Password */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Nhập lại mật khẩu mới</label>
-                <input 
-                  type="password" 
-                  value={changePassForm.confirmPass}
-                  onChange={(e) => setChangePassForm({...changePassForm, confirmPass: e.target.value})}
-                  className="w-full px-4 py-2 rounded-xl border border-gray-300 focus:ring-2 focus:ring-blue-500 outline-none"
-                  placeholder="Nhập lại mật khẩu mới"
-                />
-              </div>
-
-              {/* Status Messages */}
-              {changePassError && (
-                <div className="p-3 bg-red-50 text-red-600 rounded-lg text-sm flex items-start gap-2">
-                  <i className="fa-solid fa-circle-exclamation mt-0.5"></i>
-                  <span>{changePassError}</span>
-                </div>
-              )}
-              {changePassSuccess && (
-                <div className="p-3 bg-green-50 text-green-600 rounded-lg text-sm flex items-center gap-2">
-                  <i className="fa-solid fa-check-circle"></i>
-                  <span>{changePassSuccess}</span>
-                </div>
-              )}
-
-              <button 
-                type="submit"
-                className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-xl transition-all shadow-md mt-2"
-              >
-                Lưu mật khẩu mới
-              </button>
-            </form>
-          </div>
-        </div>
-      )}
       
       {/* Footer */}
       <footer className="text-center text-gray-400 text-sm py-8">
